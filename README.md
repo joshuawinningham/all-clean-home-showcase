@@ -29,6 +29,7 @@ I own the business and built the site solo: content, design system, Astro implem
 - **Search hygiene**: canonical URLs, Open Graph and Twitter cards, geo meta tags, an auto-generated sitemap that excludes the thank-you page, `robots.txt`, trailing-slash consistency and 301 redirects from the old site's `/book-now/` and `/contact-us/` URLs.
 - **Performance**: hero image preloaded with `fetchpriority="high"`, self-hosted Outfit and Inter fonts, WebP imagery, and GA4 loaded after the `load` event so analytics never blocks the largest contentful paint.
 - **Small, dependency-free client script**: glassmorphism sticky header with dual logo swap, mobile menu, scroll-triggered section and staggered-child reveals, FAQ accordion, animated stat counters and a floating-particle hero, all in one vanilla TypeScript file.
+- **Automated checks on every pull request**: GitHub Actions builds the site and runs 17 Playwright browser tests of every page, the menu, the FAQ and the estimate form at desktop and phone size.
 - **Design system in CSS**: brand colors as CSS custom properties exposed through Tailwind v4's `@theme`, so utilities and hand-written CSS share one palette.
 
 ## Tech stack
@@ -42,6 +43,7 @@ I own the business and built the site solo: content, design system, Astro implem
 | SEO | `@astrojs/sitemap`, JSON-LD in the layout, `robots.txt`, `vercel.json` redirects |
 | Analytics | Google Analytics 4, deferred until after page load |
 | Hosting | Vercel, `www` primary with the apex domain redirecting (308) |
+| Testing and CI | Playwright (Chromium, desktop and phone size), GitHub Actions |
 
 ## Why it's built this way
 

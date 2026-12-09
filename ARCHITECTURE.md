@@ -45,7 +45,7 @@ Astro is configured with `trailingSlash: 'always'` so every canonical URL ends i
 `Layout.astro` wraps every page and takes `title`, `description`, an optional `ogImage`, `noindex`, `activePage` (for nav highlighting) and optional hero preload hints. It emits, in order:
 
 1. Favicons, Apple touch icon and the web manifest.
-2. **GA4 bootstrap** as an inline script that defines `gtag` immediately but only appends `gtag.js` after the window `load` event (or on the next tick if the document is already complete). Events queued before the script arrives are replayed by the data layer.
+2. **GA4 bootstrap** as an inline script that defines `gtag` immediately but only appends `gtag.js` after the window `load` event (or on the next tick if the document is already complete). Events queued before the script arrives are replayed by the data layer. Since December 2026 the tag is emitted only on Vercel's production deployment, so preview deploys, local builds and test runs never count a visit.
 3. **SEO meta**: title, description, canonical (built from `Astro.site` + pathname), conditional `robots: noindex, nofollow`, Open Graph (`website` type, `en_US`, site name), Twitter `summary_large_image`, and `geo.region` / `geo.placename` for Charlotte, NC.
 4. Optional `<link rel="preload" as="image" imagesrcset=… fetchpriority="high">` for the hero on pages that pass it.
 5. **`LocalBusiness` JSON-LD** with `@id`, name, description, URL, telephone, email, image, logo, price range, postal address, geo coordinates, Monday–Saturday opening hours, `areaServed` (Charlotte), `sameAs` profiles (Facebook, Yelp, Google, BBB) and an `OfferCatalog` of the four service types. An `aggregateRating` is intentionally absent until the Google Business Profile is rebuilt (see §8).
@@ -82,6 +82,8 @@ The estimate form is a plain `<form method="POST">` to a Formspree endpoint with
 - Domain: `www.allcleanhome.com` is primary; the apex 308-redirects to `www`.
 - Google Search Console is verified (HTML file), the sitemap is submitted and indexing was requested.
 - GA4 property installed in the layout as described in §3.
+- **Browser tests** (added December 2026): 17 Playwright tests, each run in Chromium at desktop and phone size against `astro preview` of the built site. They load every page and check it fits the screen's width, check the business details in the structured data, walk the menu, open and close a FAQ, count the reviews, read `robots.txt` and the sitemap, check the redirects in `vercel.json`, and exercise the estimate form empty, filled in, and with the request failing. The test browser blocks every request to another host, so no estimate request is sent and analytics never sees a test visit.
+- **CI** (added December 2026): a GitHub Actions workflow builds the site and runs the browser tests on every push to `main` and every pull request. It uses no secrets. Vercel still builds and deploys on its own.
 
 ## 8. Known gaps (as of September 2026)
 
