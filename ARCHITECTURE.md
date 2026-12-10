@@ -1,6 +1,6 @@
 # All Clean Home — architecture notes
 
-These notes describe the real site as of September 2026. They are derived from the private codebase; nothing here is aspirational. Items still on the SEO backlog are called out as unbuilt.
+These notes describe the real site as of December 2026. They are derived from the private codebase; nothing here is aspirational. Items still on the SEO backlog are called out as unbuilt.
 
 ## 1. System overview
 
@@ -30,7 +30,7 @@ flowchart LR
 
 | Route | Purpose | Notes |
 |---|---|---|
-| `/` | Home: hero, about split, services grid, "why us", reviews, service areas, FAQ, CTA | `FAQPage` JSON-LD; animated stats bar; hero particles |
+| `/` | Home: hero, about split, services grid, "why us", how it works, reviews, service areas, FAQ, CTA | `FAQPage` JSON-LD; animated stats bar; hero particles; parallax photo grid |
 | `/about-us/` | Meet the owner, differentiators, products used, guarantee | |
 | `/our-services/` | Full checklists for regular, spring and move-in/out cleaning plus add-ons | |
 | `/testimonials/` | All real customer reviews | |
@@ -48,12 +48,13 @@ Astro is configured with `trailingSlash: 'always'` so every canonical URL ends i
 2. **GA4 bootstrap** as an inline script that defines `gtag` immediately but only appends `gtag.js` after the window `load` event (or on the next tick if the document is already complete). Events queued before the script arrives are replayed by the data layer. Since December 2026 the tag is emitted only on Vercel's production deployment, so preview deploys, local builds and test runs never count a visit.
 3. **SEO meta**: title, description, canonical (built from `Astro.site` + pathname), conditional `robots: noindex, nofollow`, Open Graph (`website` type, `en_US`, site name), Twitter `summary_large_image`, and `geo.region` / `geo.placename` for Charlotte, NC.
 4. Optional `<link rel="preload" as="image" imagesrcset=… fetchpriority="high">` for the hero on pages that pass it.
-5. **`LocalBusiness` JSON-LD** with `@id`, name, description, URL, telephone, email, image, logo, price range, postal address, geo coordinates, Monday–Saturday opening hours, `areaServed` (Charlotte), `sameAs` profiles (Facebook, Yelp, Google, BBB) and an `OfferCatalog` of the four service types. An `aggregateRating` is intentionally absent until the Google Business Profile is rebuilt (see §8).
-6. Header and footer components around the page slot, then the client script.
+5. **`LocalBusiness` JSON-LD** with `@id`, name, description, URL, telephone, email, image, logo, price range, postal address, geo coordinates, Monday–Saturday opening hours, `areaServed` (Charlotte), `sameAs` profiles (Facebook, Yelp, Google, BBB) and an `OfferCatalog` of five services (house cleaning, recurring, move in / move out, one-time deep clean, spring cleaning). An `aggregateRating` is intentionally absent until the Google Business Profile is rebuilt (see §8).
+6. **`WebSite` JSON-LD** with the site's name, an `alternateName` and URL, so Google can show "All Clean Home" as the site name in results.
+7. Header and footer components around the page slot, then the client script.
 
 ## 4. Styling
 
-- **Tailwind CSS v4** through the Vite plugin. `global.css` declares the brand palette inside `@theme` so the same tokens (`--a-green`, `--a-greenDark`, `--a-greenLight`, `--a-mint`, `--a-cream`, `--a-charcoal`, `--a-gray`, `--a-gold`) are available as Tailwind utilities and as plain CSS variables.
+- **Tailwind CSS v4** through the Vite plugin. `global.css` declares the brand palette inside `@theme` as `--color-a-*` tokens (green, greenDark, greenLight, mint, cream, charcoal, gray, gold), which become Tailwind utilities such as `bg-a-green`, and repeats the same values in `:root` as plain CSS variables (`--a-green`, `--a-greenDark`, `--a-greenLight`, `--a-mint`, `--a-cream`, `--a-charcoal`, `--a-gray`, `--a-gold`) for hand-written CSS.
 - Hand-written CSS in the same file covers what utilities express poorly: keyframe animations, card hover states, the header's glassmorphism and dual-logo swap, form controls and the dotted background pattern.
 - **Fonts** are self-hosted through Fontsource packages: Outfit for headings, display text and buttons, Inter as the default body family set in `@theme`.
 - Only one of the original design concepts ("Concept A", the green and natural theme) was carried into production; the other concepts stayed in a separate design repository.
@@ -68,12 +69,14 @@ Astro is configured with `trailingSlash: 'always'` so every canonical URL ends i
 - **FAQ accordion**: `[data-faq]` buttons toggle their sibling panel and rotate the chevron.
 - **Hero particles**: twelve randomly sized, positioned and timed bubbles appended to `#hero-particles`.
 - **Animated counters**: elements in `#stats-bar` count from 0 to `data-count-to` over 1.8s with cubic ease-out, honouring `data-suffix`, `data-decimal` and `data-separator`, triggered once.
+- **Parallax photo grid**: while the homepage's `.parallax-grid` is on screen, its images shift up to 12px in alternating directions as the page scrolls.
+- **"How it works" line**: the connector line between the steps (`#steps-line`) is revealed once its container is 30% visible.
 
 No framework, bundler plugin or third-party script is involved beyond what Astro emits.
 
 ## 6. Forms
 
-The estimate form is a plain `<form method="POST">` to a Formspree endpoint with required name, email and phone, plus optional service type, frequency and details. Formspree emails the submission to the business and redirects back to `/thank-you/`, which is `noindex` and excluded from the sitemap so it never appears in search. There is no server code and no secret in the deploy.
+The estimate form is a plain `<form method="POST">` pointed at a Formspree endpoint, with required name, email and phone, plus optional service type, frequency and a message. A short script on the page sends it with `fetch` and an `Accept: application/json` header, so the visitor stays on the site: the button reads "Sending..." while the request is out, a successful response moves the visitor to `/thank-you/`, and a failed one re-enables the button and asks them to try again or call. Formspree emails the submission to the business. `/thank-you/` is `noindex` and excluded from the sitemap so it never appears in search. There is no server code and no secret in the deploy.
 
 ## 7. Build, hosting and search plumbing
 
@@ -85,7 +88,7 @@ The estimate form is a plain `<form method="POST">` to a Formspree endpoint with
 - **Browser tests** (added December 2026): 17 Playwright tests, each run in Chromium at desktop and phone size against `astro preview` of the built site. They load every page and check it fits the screen's width, check the business details in the structured data, walk the menu, open and close a FAQ, count the reviews, read `robots.txt` and the sitemap, check the redirects in `vercel.json`, and exercise the estimate form empty, filled in, and with the request failing. The test browser blocks every request to another host, so no estimate request is sent and analytics never sees a test visit.
 - **CI** (added December 2026): a GitHub Actions workflow builds the site and runs the browser tests on every push to `main` and every pull request. It uses no secrets. Vercel still builds and deploys on its own.
 
-## 8. Known gaps (as of September 2026)
+## 8. Known gaps (as of December 2026)
 
 Tracked in the private repo's SEO to-do list and not yet built:
 
